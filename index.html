@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Gift Wheel</title>
+  <style>
+    :root {
+      --green: #174b35;
+      --light-green: #66a66c;
+      --red: #b93232;
+      --gold: #f3c969;
+      --cream: #fffaf0;
+      --ink: #1e2b26;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255,255,255,.35) 0 2px, transparent 3px),
+        radial-gradient(circle at 75% 30%, rgba(255,255,255,.25) 0 2px, transparent 3px),
+        linear-gradient(135deg, #fff9e7 0%, #d8eddb 55%, #89b98e 100%);
+      background-size: 80px 80px, 110px 110px, cover;
+    }
+
+    .top-line {
+      height: 12px;
+      background: repeating-linear-gradient(90deg, var(--green) 0 60px, var(--red) 60px 120px);
+      border-bottom: 3px solid var(--green);
+    }
+
+    main {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 4px 0 6px;
+      color: var(--green);
+      font-size: clamp(38px, 7vw, 72px);
+      line-height: 1;
+      letter-spacing: -.04em;
+    }
+
+    .subtitle {
+      margin: 10px 0 22px;
+      color: #466452;
+      font-size: 17px;
+      font-style: italic;
+    }
+
+    .setup,
+    .game {
+      border: 2px solid var(--green);
+      border-radius: 18px;
+      background: rgba(255, 250, 240, .94);
+      box-shadow: 8px 8px 0 var(--green);
+    }
+
+    .setup {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .setup h2,
+    .pot h2 {
+      margin: 0 0 14px;
+      color: var(--green);
+    }
+
+    .player-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+
+    .player-field {
+      display: grid;
+      grid-template-columns: 1fr 82px;
+      gap: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 2px solid #a9b9aa;
+      border-radius: 9px;
+      background: white;
+      color: var(--ink);
+      font: 700 15px Georgia, serif;
+    }
+
+    input:focus {
+      outline: 3px solid rgba(243, 201, 105, .7);
+      border-color: var(--green);
+    }
+
+    .setup-actions,
+    .game-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      min-width: 150px;
+      padding: 12px 18px;
+      border: 2px solid var(--green);
+      border-radius: 999px;
+      background: var(--green);
+      color: white;
+      box-shadow: 0 5px 0 #87ad87;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      color: var(--green);
+      background: white;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .55;
+    }
+
+    .game {
+      display: none;
+      grid-template-columns: 250px minmax(300px, 1fr) 250px;
+      gap: 16px;
+      align-items: start;
+      padding: 16px;
+    }
+
+    .game.active { display: grid; }
+
+    .pot,
+    .players-panel,
+    .wheel-panel {
+      min-height: 470px;
+      border: 2px solid var(--green);
+      border-radius: 14px;
+      background: rgba(255,255,255,.75);
+      padding: 14px;
+    }
+
+    .pot-count {
+      display: grid;
+      place-items: center;
+      width: 150px;
+      height: 150px;
+      margin: 20px auto;
+      border: 4px dashed var(--red);
+      border-radius: 50%;
+      background: var(--cream);
+      color: var(--red);
+      font-size: 52px;
+      font-weight: 800;
+    }
+
+    .pot-count-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .pot-count-label {
+      display: block;
+      margin-top: 6px;
+      color: var(--ink);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .phase {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--green);
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: min(410px, 100%);
+      margin: 0 auto;
+      aspect-ratio: 1;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 7px 7px rgba(30,43,38,.18));
+    }
+
+    .pointer {
+      position: absolute;
+      z-index: 4;
+      top: -10px;
+      left: 50%;
+      width: 28px;
+      height: 40px;
+      transform: translateX(-50%);
+    }
+
+    .pointer::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--gold);
+      clip-path: polygon(50% 100%, 7% 10%, 93% 10%);
+    }
+
+    .turn {
+      min-height: 54px;
+      margin: 8px 0;
+      color: var(--green);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .event-result {
+      min-height: 50px;
+      margin: 8px 0 12px;
+      color: var(--red);
+      font-size: clamp(18px, 3vw, 25px);
+      font-weight: 800;
+    }
+
+    .dice {
+      display: inline-grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      margin: 6px 0;
+      border: 3px solid var(--green);
+      border-radius: 12px;
+      background: white;
+      color: var(--green);
+      font-size: 30px;
+      font-weight: 800;
+      box-shadow: 4px 4px 0 #b9cbb9;
+    }
+
+    .dice.rolling {
+      animation: dice .12s linear infinite;
+    }
+
+    @keyframes dice {
+      50% { transform: rotate(12deg) scale(.94); }
+    }
+
+    .player-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 7px 0;
+      padding: 9px 10px;
+      border: 2px solid transparent;
+      border-radius: 9px;
+      background: #edf4e9;
+      text-align: left;
+    }
+
+    .player-card.current {
+      border-color: var(--red);
+      background: #fff1dc;
+    }
+
+    .gift-count {
+      min-width: 36px;
+      padding: 5px 7px;
+      border-radius: 999px;
+      background: var(--green);
+      color: white;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        width: min(620px, calc(100% - 20px));
+        padding: 18px 0 max(24px, env(safe-area-inset-bottom));
+      }
+
+      h1 { font-size: clamp(34px, 11vw, 58px); }
+      .subtitle { margin: 8px 10px 16px; font-size: 15px; }
+      .setup, .game { border-radius: 14px; box-shadow: 5px 5px 0 var(--green); }
+      .setup { padding: 14px; }
+      .game.active { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+      .pot, .players-panel, .wheel-panel { min-height: 0; padding: 12px; }
+      .players-panel { order: 3; }
+      .wheel-panel { order: 1; }
+      .pot { order: 2; }
+      .player-list { grid-template-columns: 1fr; }
+      .wheel-wrap { width: min(370px, calc(100vw - 68px)); }
+      .turn { min-height: 44px; font-size: 17px; }
+      .event-result { min-height: 44px; font-size: 18px; }
+      button { min-height: 44px; }
+      .pot-count { width: 112px; height: 112px; margin: 10px auto; font-size: 42px; }
+      .pot-count-label { font-size: 10px; }
+      .players-panel { max-height: 230px; overflow-y: auto; }
+    }
+
+    @media (max-width: 520px) {
+      .top-line { height: 8px; }
+      main { width: calc(100% - 12px); }
+      .setup-actions, .game-actions { gap: 8px; }
+      .setup-actions button, .game-actions button {
+        width: 100%;
+        min-width: 0;
+      }
+      .player-field { grid-template-columns: 1fr 72px; }
+      input { font-size: 16px; }
+      .game.active { gap: 8px; }
+      .pot, .players-panel, .wheel-panel { border-radius: 10px; }
+      .wheel-wrap { width: calc(100vw - 58px); max-width: 330px; }
+      .dice { width: 52px; height: 52px; }
+      .player-card { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-line"></div>
+  <main>
+    <h1>Christmas Gift Wheel</h1>
+    <p class="subtitle">One wrapped gift per player, around $20 · Christmas Eve chaos</p>
+
+    <section class="setup" id="setup">
+      <h2>Who is at the table?</h2>
+      <div class="player-list" id="playerList"></div>
+      <div class="setup-actions">
+        <button class="secondary" id="addPlayer" type="button">Add Player</button>
+        <button id="startGame" type="button">Start the Game</button>
+      </div>
+    </section>
+
+    <section class="game" id="game">
+      <aside class="players-panel">
+        <h2>Players</h2>
+        <div id="playerCards"></div>
+      </aside>
+
+      <div class="wheel-panel">
+        <div class="phase" id="phase">Pickup phase</div>
+        <div class="wheel-wrap">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="780" height="780" aria-label="Christmas gift event wheel"></canvas>
+        </div>
+        <div class="turn" id="turnLabel">Player 1's turn</div>
+        <div class="dice" id="dice">-</div>
+        <div class="event-result" id="eventResult">Roll a 1 or 6 to trigger an event.</div>
+        <button id="rollButton" type="button">Roll the Dice</button>
+      </div>
+
+      <aside class="pot">
+        <h2>Gift Pot</h2>
+        <div class="pot-count">
+          <div class="pot-count-inner">
+            <strong id="potCount">0</strong>
+            <span class="pot-count-label">gifts</span>
+          </div>
+        </div>
+        <div class="setup-actions">
+          <button class="secondary" id="resetGame" type="button">New Game</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const pickupEvents = [
+      "Take one gift from the pot",
+      "Take one gift from the person on your left",
+      "Take one gift from the person on your right",
+      "Give a gift to the youngest player",
+      "Give a gift to the oldest player",
+      "Swap gifts with the person opposite you",
+      "Trade gifts with a player of your choice",
+      "Put one gift back in the pot",
+      "Everyone passes one gift to the left",
+      "Choose the nicest-looking wrapped gift",
+      "The player to your right gives you a gift",
+      "No gift: Santa grants you a free pass",
+      "Move the pot one gift to the left",
+      "Swap your gifts with the largest pile",
+      "Leave half your gifts in the pot"
+    ];
+
+    const stealingEvents = [
+      "Steal one gift from the person on your left",
+      "Steal one gift from the person on your right",
+      "Steal from the largest gift pile",
+      "Choose a player and swap gift piles",
+      "Give one gift to the youngest player",
+      "Give one gift to the oldest player",
+      "Everyone rolls: the lowest pile gives one gift",
+      "Take one gift from the pot",
+      "Put one gift in the pot",
+      "Steal two gifts only if you have none",
+      "Santa freezes the next steal",
+      "No stealing: everyone keeps their gifts",
+      "Move one gift from left to right",
+      "Trade one gift with a player of your choice"
+    ];
+
+    const setup = document.getElementById("setup");
+    const game = document.getElementById("game");
+    const playerList = document.getElementById("playerList");
+    const playerCards = document.getElementById("playerCards");
+    const potCount = document.getElementById("potCount");
+    const phase = document.getElementById("phase");
+    const turnLabel = document.getElementById("turnLabel");
+    const eventResult = document.getElementById("eventResult");
+    const dice = document.getElementById("dice");
+    const rollButton = document.getElementById("rollButton");
+    const wheel = document.getElementById("wheel");
+
+    let players = [];
+    let pot = 0;
+    let currentPlayer = 0;
+    let inStealingPhase = false;
+    let wheelRotation = 0;
+    let spinning = false;
+    let shield = null;
+
+    function addPlayerRow(name = "", age = "") {
+      const index = playerList.children.length;
+      const row = document.createElement("div");
+      row.className = "player-field";
+      row.innerHTML = `
+        <input type="text" aria-label="Player ${index + 1} name" placeholder="Player ${index + 1} name" value="${name}">
+        <input type="number" aria-label="Age" placeholder="Age" min="1" max="120" value="${age}">
+      `;
+      playerList.appendChild(row);
+    }
+
+    for (let i = 0; i < 4; i++) addPlayerRow();
+
+    document.getElementById("addPlayer").addEventListener("click", () => {
+      if (playerList.children.length < 12) addPlayerRow();
+    });
+
+    document.getElementById("startGame").addEventListener("click", () => {
+      const rows = Array.from(playerList.children);
+      players = rows.map((row, index) => {
+        const inputs = row.querySelectorAll("input");
+        return {
+          name: inputs[0].value.trim() || `Player ${index + 1}`,
+          age: Number(inputs[1].value) || 0,
+          gifts: 0
+        };
+      });
+      pot = players.length;
+      currentPlayer = 0;
+      inStealingPhase = false;
+      shield = null;
+      setup.style.display = "none";
+      game.classList.add("active");
+      updateView();
+    });
+
+    document.getElementById("resetGame").addEventListener("click", () => {
+      if (spinning) return;
+      game.classList.remove("active");
+      setup.style.display = "block";
+      currentPlayer = 0;
+    });
+
+    function wrapAngle(angle) {
+      return ((angle % 360) + 360) % 360;
+    }
+
+    function easeOutQuart(t) {
+      return 1 - Math.pow(1 - t, 4);
+    }
+
+    function drawWheel(labels, rotation = 0, highlightedIndex = -1) {
+      const ctx = wheel.getContext("2d");
+      const size = wheel.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size * .465;
+      const slice = Math.PI * 2 / labels.length;
+      const colors = ["#174b35", "#b93232", "#f3c969", "#67a66d", "#fff5d6"];
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotation * Math.PI / 180);
+
+      labels.forEach((label, i) => {
+        const start = i * slice - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, start, start + slice);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = "#173f2d";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.save();
+        const angle = start + slice / 2;
+        ctx.translate(Math.cos(angle) * radius * .62, Math.sin(angle) * radius * .62);
+        ctx.rotate(angle + Math.PI);
+        ctx.fillStyle = i % colors.length === 2 || i % colors.length === 4 ? "#173f2d" : "#fffaf0";
+        ctx.font = `800 ${labels.length >= 12 ? 16 : 22}px Georgia`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, 0, radius * .48);
+        ctx.restore();
+      });
+
+      if (highlightedIndex >= 0) {
+        const start = highlightedIndex * slice - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius - 5, start, start + slice);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255,255,255,.28)";
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 12;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "#173f2d";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function spinWheel(labels, duration, callback) {
+      const index = Math.floor(Math.random() * labels.length);
+      const slice = 360 / labels.length;
+      const target = wrapAngle(360 - (index * slice + slice / 2));
+      const turns = 5 + Math.floor(Math.random() * 3);
+      const start = wheelRotation;
+      const final = start + turns * 360 + wrapAngle(target - wrapAngle(start + turns * 360));
+      const started = performance.now();
+
+      function animate(now) {
+        const progress = Math.min((now - started) / duration, 1);
+        wheelRotation = start + (final - start) * easeOutQuart(progress);
+        drawWheel(labels, wheelRotation);
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          callback(index);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function relativePlayer(offset) {
+      return (currentPlayer + offset + players.length) % players.length;
+    }
+
+    function largestGiftPile() {
+      const max = Math.max(...players.map(player => player.gifts));
+      const candidates = players
+        .map((player, index) => ({ player, index }))
+        .filter(item => item.player.gifts === max);
+      return candidates[Math.floor(Math.random() * candidates.length)].index;
+    }
+
+    function youngestPlayerIndex() {
+      const known = players.filter(player => player.age > 0);
+      if (!known.length) return relativePlayer(1);
+      const youngestAge = Math.min(...known.map(player => player.age));
+      const candidates = players
+        .map((player, index) => ({ player, index }))
+        .filter(item => item.player.age === youngestAge);
+      return candidates[0].index;
+    }
+
+    function oldestPlayerIndex() {
+      const known = players.filter(player => player.age > 0);
+      if (!known.length) return relativePlayer(-1);
+      const oldestAge = Math.max(...known.map(player => player.age));
+      const candidates = players
+        .map((player, index) => ({ player, index }))
+        .filter(item => item.player.age === oldestAge);
+      return candidates[0].index;
+    }
+
+    function steal(fromIndex, amount = 1) {
+      if (fromIndex === currentPlayer) return false;
+      if (shield === fromIndex) {
+        shield = null;
+        return false;
+      }
+      const stolen = Math.min(amount, players[fromIndex].gifts);
+      if (!stolen) return false;
+      players[fromIndex].gifts -= stolen;
+      players[currentPlayer].gifts += stolen;
+      return stolen;
+    }
+
+    function executeEvent(event) {
+      const current = players[currentPlayer];
+      let detail = "";
+
+      if (event === "Take one gift from the pot" || event === "Take one gift from the pot") {
+        if (pot > 0) { pot--; current.gifts++; detail = `${current.name} takes a gift from the pot.`; }
+        else detail = "The pot is empty.";
+      } else if (event === "Take one gift from the person on your left") {
+        const left = relativePlayer(-1);
+        detail = steal(left) ? `${current.name} takes a gift from ${players[left].name}.` : `${players[left].name} has nothing to give.`;
+      } else if (event === "Take one gift from the person on your right" ||
+                 event === "Steal one gift from the person on your right") {
+        const right = relativePlayer(1);
+        detail = steal(right) ? `${current.name} takes a gift from ${players[right].name}.` : `${players[right].name} has nothing to give.`;
+      } else if (event === "Steal one gift from the person on your left") {
+        const left = relativePlayer(-1);
+        detail = steal(left) ? `${current.name} steals from ${players[left].name}.` : `${players[left].name} has no gift to steal.`;
+      } else if (event.includes("youngest player")) {
+        const index = youngestPlayerIndex();
+        if (event.startsWith("Give")) {
+          if (current.gifts > 0) { current.gifts--; players[index].gifts++; detail = `${current.name} gives a gift to ${players[index].name}.`; }
+          else detail = `${current.name} has no gift to give.`;
+        } else detail = "The youngest player is " + players[index].name + ".";
+      } else if (event.includes("oldest player")) {
+        const index = oldestPlayerIndex();
+        if (event.startsWith("Give")) {
+          if (current.gifts > 0) { current.gifts--; players[index].gifts++; detail = `${current.name} gives a gift to ${players[index].name}.`; }
+          else detail = `${current.name} has no gift to give.`;
+        } else detail = "The oldest player is " + players[index].name + ".";
+      } else if (event === "Put one gift back in the pot" || event === "Put one gift in the pot") {
+        if (current.gifts > 0) { current.gifts--; pot++; detail = `${current.name} returns a gift to the pot.`; }
+        else detail = `${current.name} has no gift to return.`;
+      } else if (event === "Leave half your gifts in the pot") {
+        const returned = Math.floor(current.gifts / 2);
+        current.gifts -= returned;
+        pot += returned;
+        detail = returned ? `${current.name} leaves ${returned} gift${returned === 1 ? "" : "s"} in the pot.` : `${current.name} has no gifts to leave.`;
+      } else if (event === "Steal from the largest gift pile") {
+        const index = largestGiftPile();
+        detail = steal(index) ? `${current.name} steals from ${players[index].name}, the largest pile.` : "Nobody has a gift to steal.";
+      } else if (event === "Take one gift from the pot" && pot > 0) {
+        pot--; current.gifts++;
+        detail = `${current.name} takes a gift from the pot.`;
+      } else if (event === "Trade gifts with a player of your choice" ||
+                 event === "Trade one gift with a player of your choice") {
+        const other = relativePlayer(1);
+        if (current.gifts > 0 && players[other].gifts > 0) {
+          current.gifts--; players[other].gifts--;
+          pot += 2;
+          detail = `${current.name} trades gifts with ${players[other].name}. Both gifts go to the pot.`;
+        } else detail = "A gift trade needs one gift from both players.";
+      } else if (event === "Everyone passes one gift to the left") {
+        const given = players.map(player => player.gifts);
+        players.forEach((player, index) => {
+          if (given[index] > 0) {
+            player.gifts--;
+            const leftIndex = (index - 1 + players.length) % players.length;
+            players[leftIndex].gifts++;
+          }
+        });
+        detail = "Everyone passes one gift toward the left.";
+      } else if (event === "Move the pot one gift to the left") {
+        detail = pot > 0 ? "The pot gift moves one seat to the left." : "The pot is empty.";
+      } else if (event === "Swap gifts with the person opposite you") {
+        const opposite = players.length > 1 ? (currentPlayer + Math.floor(players.length / 2)) % players.length : currentPlayer;
+        if (opposite === currentPlayer) detail = "There is no opposite player.";
+        else { const temp = current.gifts; current.gifts = players[opposite].gifts; players[opposite].gifts = temp; detail = `${current.name} swaps gift piles with ${players[opposite].name}.`; }
+      } else if (event === "Swap your gifts with the largest pile") {
+        const other = largestGiftPile();
+        if (other === currentPlayer) detail = `${current.name} already has the largest pile.`;
+        else { const temp = current.gifts; current.gifts = players[other].gifts; players[other].gifts = temp; detail = `${current.name} swaps piles with ${players[other].name}.`; }
+      } else if (event === "Choose the nicest-looking wrapped gift") {
+        if (pot > 0) { pot--; current.gifts++; detail = `${current.name} chooses the nicest-looking gift from the pot.`; }
+        else detail = "The pot has no wrapped gifts.";
+      } else if (event === "The player to your right gives you a gift") {
+        const right = relativePlayer(1);
+        if (players[right].gifts > 0) { players[right].gifts--; current.gifts++; detail = `${players[right].name} gives ${current.name} a gift.`; }
+        else detail = `${players[right].name} has no gift to give.`;
+      } else if (event === "Choose a player and swap gift piles") {
+        const other = relativePlayer(1);
+        const temp = current.gifts;
+        current.gifts = players[other].gifts;
+        players[other].gifts = temp;
+        detail = `${current.name} swaps with ${players[other].name}.`;
+      } else if (event === "Steal two gifts only if you have none") {
+        if (current.gifts === 0) {
+          const target = largestGiftPile();
+          const stolen = steal(target, 2);
+          detail = stolen ? `${current.name} steals ${stolen} gift${stolen === 1 ? "" : "s"}.` : "There was nothing to steal.";
+        } else detail = `${current.name} already has a gift, so the bonus is lost.`;
+      } else if (event === "Santa freezes the next steal") {
+        shield = currentPlayer;
+        detail = `${current.name} is protected from the next steal attempt.`;
+      } else if (event === "Move one gift from left to right") {
+        const left = relativePlayer(-1);
+        if (players[left].gifts > 0) { players[left].gifts--; pot++; detail = `One gift moves from ${players[left].name} to the pot.`; }
+        else detail = "The left player has no gift to move.";
+      } else if (event === "Everyone rolls: the lowest pile gives one gift") {
+        const min = Math.min(...players.map(player => player.gifts));
+        const candidates = players
+          .map((player, index) => ({ player, index }))
+          .filter(item => item.player.gifts === min);
+        const target = candidates[Math.floor(Math.random() * candidates.length)].index;
+        if (target !== currentPlayer && players[target].gifts > 0) {
+          players[target].gifts--;
+          current.gifts++;
+          detail = `${players[target].name} has the lowest pile and gives ${current.name} a gift.`;
+        } else detail = "The lowest pile has no gift to give.";
+      } else if (event === "No gift: Santa grants you a free pass" ||
+                 event === "No stealing: everyone keeps their gifts" ||
+                 event.startsWith("No stealing")) {
+        detail = event === "No gift: Santa grants you a free pass"
+          ? `${current.name} receives Santa's free pass.`
+          : "No stealing this turn. Everyone keeps their gifts.";
+      } else if (event === "Take one gift from the person on your right") {
+        detail = "This event was handled.";
+      } else {
+        detail = `${current.name}'s wheel event: ${event}`;
+      }
+
+      eventResult.textContent = detail;
+      updateView();
+    }
+
+    function updateView() {
+      potCount.textContent = pot;
+      phase.textContent = inStealingPhase ? "Free-steal phase" : "Pickup phase";
+      turnLabel.textContent = `${players[currentPlayer].name}'s turn`;
+      playerCards.innerHTML = "";
+
+      players.forEach((player, index) => {
+        const card = document.createElement("div");
+        card.className = "player-card" + (index === currentPlayer ? " current" : "");
+        card.innerHTML = `<strong>${player.name}</strong><span class="gift-count">${player.gifts}</span>`;
+        playerCards.appendChild(card);
+      });
+
+      const events = inStealingPhase ? stealingEvents : pickupEvents;
+      const labels = events.map(event => event.length > 28 ? event.slice(0, 25) + "..." : event);
+      drawWheel(labels, wheelRotation);
+    }
+
+    rollButton.addEventListener("click", () => {
+      if (spinning) return;
+      spinning = true;
+      rollButton.disabled = true;
+      dice.classList.add("rolling");
+      let rolls = 0;
+      const rollTimer = setInterval(() => {
+        dice.textContent = String(Math.floor(Math.random() * 6) + 1);
+        rolls++;
+        if (rolls >= 15) {
+          clearInterval(rollTimer);
+          dice.classList.remove("rolling");
+          const result = Math.floor(Math.random() * 6) + 1;
+          dice.textContent = String(result);
+          spinning = false;
+
+          if (result === 1 || result === 6) {
+            const events = inStealingPhase ? stealingEvents : pickupEvents;
+            const labels = events.map(event => event.length > 28 ? event.slice(0, 25) + "..." : event);
+            rollButton.disabled = true;
+            eventResult.textContent = "The gift wheel is spinning...";
+            spinWheel(labels, 3000, index => {
+              const event = events[index];
+              executeEvent(event);
+              eventResult.textContent = event + " — " + eventResult.textContent;
+              if (!inStealingPhase && pot === 0) {
+                inStealingPhase = true;
+                phase.textContent = "Free-steal phase";
+              }
+              rollButton.disabled = false;
+              advanceTurn();
+            });
+          } else {
+            eventResult.textContent = `${players[currentPlayer].name} rolled ${result}. No event.`;
+            rollButton.disabled = false;
+            advanceTurn();
+          }
+        }
+      }, 80);
+    });
+
+    function advanceTurn() {
+      currentPlayer = (currentPlayer + 1) % players.length;
+      updateView();
+    }
+
+    drawWheel(["Ready"]);
+  </script>
+</body>
+</html>

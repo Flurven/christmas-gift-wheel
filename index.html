@@ -398,20 +398,15 @@
   <script>
     const pickupEvents = [
       "Take one gift from the pot",
-      "Take one gift from the person on your left",
-      "Take one gift from the person on your right",
-      "Give a gift to the youngest player",
-      "Give a gift to the oldest player",
-      "Swap gifts with the person opposite you",
-      "Trade gifts with a player of your choice",
-      "Put one gift back in the pot",
-      "Everyone passes one gift to the left",
       "Choose the nicest-looking wrapped gift",
-      "The player to your right gives you a gift",
+      "Take the first gift you can reach",
+      "Take the biggest-looking gift",
+      "Take the smallest-looking gift",
+      "Take the gift with the jingliest wrapping",
+      "Choose any gift from the pot",
+      "Take two gifts from the pot",
+      "Santa opens the pot for you",
       "No gift: Santa grants you a free pass",
-      "Move the pot one gift to the left",
-      "Swap your gifts with the largest pile",
-      "Leave half your gifts in the pot"
     ];
 
     const stealingEvents = [
@@ -422,8 +417,6 @@
       "Give one gift to the youngest player",
       "Give one gift to the oldest player",
       "Everyone rolls: the lowest pile gives one gift",
-      "Take one gift from the pot",
-      "Put one gift in the pot",
       "Steal two gifts only if you have none",
       "Santa freezes the next steal",
       "No stealing: everyone keeps their gifts",
@@ -632,9 +625,29 @@
       const current = players[currentPlayer];
       let detail = "";
 
-      if (event === "Take one gift from the pot" || event === "Take one gift from the pot") {
+      if (!inStealingPhase && (
+        event === "Take one gift from the pot" ||
+        event === "Choose the nicest-looking wrapped gift" ||
+        event === "Take the first gift you can reach" ||
+        event === "Take the biggest-looking gift" ||
+        event === "Take the smallest-looking gift" ||
+        event === "Take the gift with the jingliest wrapping" ||
+        event === "Choose any gift from the pot"
+      )) {
         if (pot > 0) { pot--; current.gifts++; detail = `${current.name} takes a gift from the pot.`; }
         else detail = "The pot is empty.";
+      } else if (!inStealingPhase && event === "Take two gifts from the pot") {
+        const taken = Math.min(2, pot);
+        pot -= taken;
+        current.gifts += taken;
+        detail = taken
+          ? `${current.name} takes ${taken} gift${taken === 1 ? "" : "s"} from the pot.`
+          : "The pot is empty.";
+      } else if (!inStealingPhase && event === "Santa opens the pot for you") {
+        if (pot > 0) { pot--; current.gifts++; detail = `Santa opens the pot: ${current.name} takes a gift.`; }
+        else detail = "The pot is empty.";
+      } else if (!inStealingPhase && event === "No gift: Santa grants you a free pass") {
+        detail = `${current.name} gets a free pass and no gift.`;
       } else if (event === "Take one gift from the person on your left") {
         const left = relativePlayer(-1);
         detail = steal(left) ? `${current.name} takes a gift from ${players[left].name}.` : `${players[left].name} has nothing to give.`;
@@ -798,6 +811,7 @@
               if (!inStealingPhase && pot === 0) {
                 inStealingPhase = true;
                 phase.textContent = "Free-steal phase";
+                eventResult.textContent = "Phase 2 started: all gifts are out of the pot. " + eventResult.textContent;
               }
               rollButton.disabled = false;
               advanceTurn();
